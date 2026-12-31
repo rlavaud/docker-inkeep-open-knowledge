@@ -17,10 +17,12 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Check for new stable release and update Dockerfile
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # /releases/latest automatically excludes pre-releases (betas)
-          LATEST_TAG=$(curl -s https://github.com | jq -r '.tag_name')
-          
+          # Queries the GitHub REST API for the latest non-prerelease tag
+          LATEST_TAG=$(gh api repos/inkeep/openknowledge/releases/latest --jq '.tag_name')
+
           if [ -z "$LATEST_TAG" ] || [ "$LATEST_TAG" = "null" ]; then
             echo "Failed to fetch latest release tag."
             exit 1
@@ -36,9 +38,9 @@ jobs:
           if [ "$LATEST_VER" != "$CURRENT_VER" ]; then
             echo "New stable release found! Updating Dockerfile..."
             sed -i "s/ARG OK_VERSION=.*/ARG OK_VERSION=${LATEST_VER}/" Dockerfile
-            
+
             git config user.name "github-actions[bot]"
-            git config user.email "github-actions[bot]@https://github.com"
+            git config user.email "41898282+github-actions[bot]@https://github.com"
             git add Dockerfile
             git commit -m "chore: bump @inkeep/open-knowledge to ${LATEST_VER}"
             git push
